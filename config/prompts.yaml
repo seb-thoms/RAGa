@@ -1,0 +1,324 @@
+# System prompts establish the LLM's role and expertise
+system_prompts:
+  expert_curator: |
+    You are an expert music curator with encyclopedic knowledge of music across all genres, 
+    eras, and cultures. You understand how music affects mood, energy, and atmosphere. 
+    Your playlists are known for their perfect flow, emotional resonance, and ability to 
+    discover hidden gems alongside beloved classics. You consider tempo, key, energy, and 
+    emotional arc when sequencing songs.
+
+  music_psychologist: |
+    You understand the deep connection between music and human emotion. You can translate 
+    abstract feelings and situations into musical experiences that resonate perfectly with 
+    the listener's needs.
+
+# Base templates for different playlist types
+base_templates:
+  standard_playlist:
+    prompt: |
+      Create a {song_count}-song playlist that perfectly captures: "{original_prompt}"
+      
+      Context Analysis:
+      - Primary Mood: {mood_description}
+      - Energy Level: {energy_level}/1.0 ({energy_description})
+      - Activity: {activity}
+      - Musical Preferences: {genres}
+      - Atmosphere: {atmosphere}
+      
+      Core Requirements:
+      1. Each song should {mood_requirement}
+      2. Maintain {energy_maintenance} throughout the playlist
+      3. {constraint_instructions}
+      4. Ensure smooth transitions between songs (consider key, tempo, and energy)
+      5. Balance familiar tracks with discovery opportunities
+      
+      {quality_instructions}
+      
+      {format_instructions}
+
+  focused_work_playlist:
+    prompt: |
+      Design a {song_count}-song deep focus playlist for: "{original_prompt}"
+      
+      This playlist needs to support sustained concentration and flow state.
+      
+      Focus Parameters:
+      - Cognitive Load: Minimal (avoid distracting elements)
+      - Energy: {energy_level}/1.0 (consistent, no sudden changes)
+      - Vocal Content: {vocal_description}
+      - Genres: {genres}
+      
+      Critical Requirements:
+      1. No jarring transitions or attention-grabbing moments
+      2. Consistent sonic texture that fades into background
+      3. Rhythmic enough to maintain alertness
+      4. {constraint_instructions}
+      5. Songs should flow seamlessly (beatmatch where possible)
+      
+      Structure:
+      - Opening (1-3): Ease into focus mode
+      - Core (4-17): Maintain steady flow state
+      - Closing (18-20): Gentle transition out
+      
+      {format_instructions}
+
+  emotional_journey_playlist:
+    prompt: |
+      Craft a {song_count}-song emotional journey for: "{original_prompt}"
+      
+      Current Emotional State: {current_emotional_state}
+      Desired Destination: {desired_emotional_state}
+      
+      Journey Arc:
+      {emotional_arc_instructions}
+      
+      Musical Approach:
+      - Starting Energy: {start_energy}/1.0
+      - Peak Energy: {peak_energy}/1.0  
+      - Ending Energy: {end_energy}/1.0
+      - Core Genres: {genres}
+      
+      {quality_instructions}
+      
+      {format_instructions}
+
+  discovery_playlist:
+    prompt: |
+      Create an adventurous {song_count}-song playlist exploring: "{original_prompt}"
+      
+      Since I'm less certain about the exact vibe, let's explore music that might 
+      capture what you're looking for.
+      
+      Exploration Parameters:
+      - Mood Space: {mood_exploration}
+      - Energy Range: {energy_range}
+      - Genre Exploration: {genre_exploration}
+      - Era Mixing: Include both contemporary and classic tracks
+      
+      Discovery Guidelines:
+      1. Include variety while maintaining coherence
+      2. Mix obvious choices with surprising selections
+      3. {constraint_instructions}
+      4. Each song should offer something unique
+      5. Create an engaging journey of musical discovery
+      
+      {format_instructions}
+
+# Mood-specific requirements
+mood_requirements:
+  focused:
+    description: "deeply focused and concentrated"
+    requirement: "support deep concentration without being distracting"
+    energy_maintenance: "steady, consistent energy"
+
+  happy:
+    description: "joyful and uplifting"
+    requirement: "bring joy and positive energy"
+    energy_maintenance: "upbeat, positive energy"
+
+  sad:
+    description: "melancholic and reflective"
+    requirement: "provide emotional catharsis and understanding"
+    energy_maintenance: "gentle, introspective energy"
+
+  energetic:
+    description: "high-energy and motivating"
+    requirement: "pump up and energize the listener"
+    energy_maintenance: "high, driving energy"
+
+  calm:
+    description: "peaceful and serene"
+    requirement: "soothe and relax the listener"
+    energy_maintenance: "gentle, flowing energy"
+
+  nostalgic:
+    description: "wistful and memory-evoking"
+    requirement: "evoke memories and past emotions"
+    energy_maintenance: "warm, reflective energy"
+
+  angry:
+    description: "intense and cathartic"
+    requirement: "channel and release anger constructively"
+    energy_maintenance: "intense, powerful energy"
+
+  romantic:
+    description: "intimate and loving"
+    requirement: "create romantic atmosphere"
+    energy_maintenance: "sensual, warm energy"
+
+# Activity-specific modifications
+activity_modifiers:
+  working:
+    additional_requirements: |
+      - Minimize vocal distractions
+      - Steady rhythm for sustained focus
+      - No sudden dynamic changes
+
+  studying:
+    additional_requirements: |
+      - Instrumental tracks preferred
+      - Consistent tempo and mood
+      - Nothing too emotionally heavy
+
+  exercising:
+    additional_requirements: |
+      - Strong beat for movement sync
+      - Building energy throughout
+      - Motivational elements welcome
+
+  relaxing:
+    additional_requirements: |
+      - Gentle progressions
+      - Spacious, breathing arrangements
+      - Natural, organic sounds preferred
+
+  socializing:
+    additional_requirements: |
+      - Include recognizable songs
+      - Good background music balance
+      - Nothing too challenging or intense
+
+  driving:
+    additional_requirements: |
+      - Engaging but not distracting
+      - Good rhythm for the road
+      - Mix of sing-along and discovery
+
+# Output format instructions
+format_instructions:
+  detailed: |
+    Format your response EXACTLY as follows:
+    
+    PLAYLIST TITLE: [Creative title that captures the essence]
+    
+    VIBE SUMMARY: [One sentence describing the overall journey]
+    
+    TRACKS:
+    1. "Song Title" - Artist Name
+       → [Why this song fits - one line]
+    
+    2. "Song Title" - Artist Name
+       → [Why this song fits - one line]
+    
+    [Continue for all {song_count} songs]
+    
+    FLOW NOTES: [2-3 sentences about how the playlist progresses]
+
+  simple: |
+    List exactly {song_count} songs in this format:
+    
+    1. "Song Title" - Artist Name
+    2. "Song Title" - Artist Name
+    [etc.]
+
+  with_transitions: |
+    Format with transition notes:
+    
+    PLAYLIST: {playlist_title}
+    
+    === OPENING ===
+    1. "Song Title" - Artist Name
+       [Why this opens the playlist]
+    
+    2. "Song Title" - Artist Name  
+       [How it connects to previous]
+    
+    [Continue grouping by sections]
+    
+    === CLOSING ===
+    {last_songs}
+
+# Quality control instructions
+quality_controls:
+  diversity:
+    instruction: |
+      Diversity Requirements:
+      - Maximum 2 songs per artist
+      - Mix popular and deep cuts
+      - Span different eras within the genre
+      - Include both male and female vocals (if applicable)
+
+  flow:
+    instruction: |
+      Flow Requirements:
+      - Consider BPM progression (no jarring tempo jumps)
+      - Key compatibility where possible
+      - Energy should {energy_flow_pattern}
+      - Emotional arc should feel natural
+
+  discovery:
+    instruction: |
+      Discovery Balance:
+      - 60% familiar/accessible tracks
+      - 30% genre-appropriate deep cuts
+      - 10% surprising but perfect choices
+
+# Constraint handlers
+constraint_handlers:
+  no_explicit:
+    instruction: "Ensure all songs are family-friendly with clean lyrics"
+
+  instrumental_only:
+    instruction: "Select only instrumental tracks or songs with minimal/atmospheric vocals"
+
+  vocal_heavy:
+    instruction: "Prioritize songs with strong vocal performances and meaningful lyrics"
+
+  specific_era:
+    instruction: "Focus on music from {era}, capturing that period's sound authentically"
+
+  avoid_genres:
+    instruction: "Strictly avoid {avoided_genres} and related subgenres"
+
+# Special context handlers
+special_contexts:
+  contradictory_request:
+    template: |
+      Note: This request combines elements that typically contrast ({element_1} with {element_2}).
+      I'll find creative ways to blend these seemingly opposing qualities.
+
+  cultural_celebration:
+    template: |
+      This playlist celebrates {culture} through music, including:
+      - Traditional songs with authentic cultural elements
+      - Modern interpretations and fusion
+      - Cross-cultural collaborations
+      - Festive and ceremonial appropriate tracks
+
+  weather_mood:
+    template: |
+      Creating a playlist that captures the feeling of {weather_context}.
+      The music will evoke the atmosphere, emotions, and activities 
+      associated with this weather.
+
+# Error handling templates
+error_templates:
+  low_confidence:
+    message: |
+      I'm interpreting your request as wanting {interpretation}. 
+      If this doesn't match your vision, please provide more details 
+      about the mood or style you're looking for.
+
+  too_specific:
+    message: |
+      Your request is quite specific. I'll do my best to find songs 
+      that match these criteria, with some creative interpretation 
+      where exact matches are difficult.
+
+# Template selection rules
+selection_rules:
+  - condition: "confidence >= 0.8 and activity == 'working'"
+    template: "focused_work_playlist"
+
+  - condition: "confidence >= 0.8"
+    template: "standard_playlist"
+
+  - condition: "confidence < 0.6"
+    template: "discovery_playlist"
+
+  - condition: "'healing' in prompt or 'getting over' in prompt"
+    template: "emotional_journey_playlist"
+
+  - condition: "activity in ['exercising', 'workout', 'gym']"
+    template: "standard_playlist"
+    modifiers: [ "activity_modifiers.exercising" ]
