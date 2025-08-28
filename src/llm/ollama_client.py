@@ -3,10 +3,11 @@ import time
 from typing import Optional, Dict, Any
 
 import requests
+from src.config import Config
 
 
 class OllamaClient:
-    def __init__(self, host: str = "http://localhost:11434", model: str = "llama3.2", timeout: int = 60):
+    def __init__(self, host: str = Config.OLLAMA_HOST, model: str = Config.DEFAULT_LLM_MODEL, timeout: int = 60):
         self.host = host
         self.timeout = timeout
         self.model = model
