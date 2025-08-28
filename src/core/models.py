@@ -1,9 +1,8 @@
 """Data models for RAGa playlist generation"""
-from datetime import datetime
-from enum import Enum
 from typing import List, Optional, Dict, Any
-
 from pydantic import BaseModel, Field, validator
+from enum import Enum
+from datetime import datetime
 
 
 class MoodType(str, Enum):
@@ -142,8 +141,10 @@ class Song(BaseModel):
     year: Optional[int] = None
     genre: Optional[str] = None
 
-    # Will be populated in Phase 2
+    # Spotify integration
     spotify_id: Optional[str] = None
+    spotify_uri: Optional[str] = None
+    preview_url: Optional[str] = None
     audio_features: Optional[Dict[str, float]] = None
 
     # Context for why this song was chosen
@@ -165,6 +166,10 @@ class Playlist(BaseModel):
     generation_time_ms: Optional[int] = None
     model_used: Optional[str] = None
     total_cost: Optional[float] = None
+
+    # Music service integration
+    spotify_url: Optional[str] = None
+    apple_music_url: Optional[str] = None
 
     # Quality metrics
     coherence_score: Optional[float] = None
