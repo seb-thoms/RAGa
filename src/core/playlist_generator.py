@@ -1,15 +1,17 @@
 """Main playlist generator that orchestrates all components"""
-import json
 import re
+import json
 import time
-import uuid
+from typing import List, Dict, Optional, Tuple
 from pathlib import Path
-from typing import List, Dict, Optional
+import uuid
 
 from src.core.models import Playlist, Song, PlaylistContext
 from src.core.semantic.parser import SemanticContextParser
-from src.llm.ollama_client import OllamaClient
 from src.llm.prompt_manager import PromptTemplateManager
+from src.llm.ollama_client import OllamaClient
+from src.config import Paths, Config
+from src.music.music_service import MusicServiceFactory, MusicService
 
 
 class PlaylistGenerator:
@@ -19,46 +21,52 @@ class PlaylistGenerator:
             self,
             semantic_parser: Optional[SemanticContextParser] = None,
             prompt_manager: Optional[PromptTemplateManager] = None,
-            llm_client: Optional[OllamaClient] = None
+            llm_client: Optional[OllamaClient] = None,
+            music_service: Optional[MusicService] = None
     ):
         """Initialize with components"""
-        # Initialize components with defaults if not provided
-        self.semantic_parser = semantic_parser or SemanticContextParser(
-            context_db_path=Path("data/contexts/music_contexts.json"),
-            embeddings_path=Path("data/contexts/embeddings.pkl")
-        )
+        # Ensure directories exist
+        Paths.ensure_directories()
 
+        # Initialize components with defaults if not provided
+        self.semantic_parser = semantic_parser or SemanticContextParser()
         self.prompt_manager = prompt_manager or PromptTemplateManager()
         self.llm_client = llm_client or OllamaClient()
+        self.music_service = music_service  # Optional - only if user wants Spotify
 
         print("🎵 RAGa Playlist Generator initialized!")
 
     def generate(
             self,
             prompt: str,
-            num_songs: int = 20,
-            temperature: float = 0.7
+            num_songs: int = None,
+            temperature: float = None,
+            create_spotify: bool = False
     ) -> Playlist:
         """Generate a playlist from natural language prompt"""
+        # Use defaults from config
+        num_songs = num_songs or Config.DEFAULT_NUM_SONGS
+        temperature = temperature or Config.DEFAULT_TEMPERATURE
+
         print(f"\n{'=' * 60}")
-        print(f"Generating playlist for: '{prompt}'")
+        print(f"🎵 Generating playlist for: '{prompt}'")
         print(f"{'=' * 60}")
 
         start_time = time.time()
 
         # Step 1: Parse the context
-        print("Parsing context...")
+        print("\n1️⃣  Parsing context...")
         context = self.semantic_parser.parse(prompt)
         self._print_context_summary(context)
 
         # Step 2: Generate optimized prompt
-        print("\Creating optimized prompt...")
+        print("\n2️⃣  Creating optimized prompt...")
         prompt_components = self.prompt_manager.generate_prompt(context, num_songs)
         print(f"   Template: {prompt_components.template_name}")
         print(f"   Confidence: {prompt_components.confidence_score:.2f}")
 
         # Step 3: Generate playlist with LLM
-        print("Generating playlist with LLM...")
+        print("\n3️⃣  Generating playlist with LLM...")
         llm_response = self._generate_with_llm(
             prompt_components,
             temperature
@@ -68,14 +76,30 @@ class PlaylistGenerator:
             raise Exception(f"LLM generation failed: {llm_response.get('error', 'Unknown error')}")
 
         # Step 4: Parse the response
-        print("Parsing playlist...")
+        print("\n4️⃣  Parsing playlist...")
         playlist = self._parse_llm_response(
             llm_response["response"],
             context,
             generation_time=time.time() - start_time
         )
 
-        print(f"Generated {len(playlist.songs)} songs in {playlist.generation_time_ms / 1000:.1f}s")
+        print(f"\n✅ Generated {len(playlist.songs)} songs in {playlist.generation_time_ms / 1000:.1f}s")
+
+        # Create Spotify playlist if requested
+        if create_spotify and self.music_service:
+            print("\n🎧 Creating Spotify playlist...")
+            try:
+                playlist, spotify_results = self.music_service.enrich_playlist(playlist)
+
+                if spotify_results['spotify_url']:
+                    print(f"\n🎉 Spotify playlist created!")
+                    print(f"🔗 Listen here: {spotify_results['spotify_url']}")
+                    playlist.spotify_url = spotify_results['spotify_url']
+
+            except Exception as e:
+                print(f"\n⚠️  Could not create Spotify playlist: {e}")
+        elif create_spotify and not self.music_service:
+            print("\n⚠️  Spotify integration not configured. Add credentials to .env file.")
 
         return playlist
 
@@ -254,19 +278,19 @@ class PlaylistGenerator:
     def print_playlist(self, playlist: Playlist):
         """Pretty print a playlist"""
         print(f"\n{'=' * 60}")
-        print(f" {playlist.title}")
+        print(f"🎵 {playlist.title}")
         print(f"{'=' * 60}")
-        print(f"{playlist.description}")
-        print(f"Tracks ({len(playlist.songs)} songs):")
+        print(f"📝 {playlist.description}")
+        print(f"\n🎼 Tracks ({len(playlist.songs)} songs):")
 
         for i, song in enumerate(playlist.songs, 1):
             print(f"\n{i:2d}. \"{song.title}\" - {song.artist}")
             if song.explanation:
                 print(f"    → {song.explanation}")
 
-        print(f"Generated in {playlist.generation_time_ms / 1000:.1f}s")
-        print(f"Model: {playlist.model_used}")
-        print(f"Confidence: {playlist.context.confidence_score:.2f}")
+        print(f"\n⏱️  Generated in {playlist.generation_time_ms / 1000:.1f}s")
+        print(f"🤖 Model: {playlist.model_used}")
+        print(f"🎯 Confidence: {playlist.context.confidence_score:.2f}")
 
 
 # Convenience function for quick testing
@@ -297,7 +321,7 @@ if __name__ == "__main__":
         generator.print_playlist(playlist)
 
         # Save playlist for inspection
-        output_path = Path("data/generated_playlists")
+        output_path = Paths.GENERATED_PLAYLISTS_DIR
         output_path.mkdir(parents=True, exist_ok=True)
 
         playlist_file = output_path / f"{playlist.id}.json"
@@ -326,10 +350,10 @@ if __name__ == "__main__":
             }
             json.dump(playlist_dict, f, indent=2)
 
-        print(f"Saved playlist to: {playlist_file}")
+        print(f"\n💾 Saved playlist to: {playlist_file}")
 
     except Exception as e:
-        print(f"Error generating playlist: {e}")
+        print(f"\n❌ Error generating playlist: {e}")
         import traceback
 
         traceback.print_exc()
