@@ -69,3 +69,22 @@ htmlcov/
 # Documentation
 docs/_build/
 site/
+
+# Authentication
+.spotify_cache
+
+# Generated data
+data/contexts/embeddings.pkl
+data/contexts/music_contexts.json
+data/contexts/*.pkl
+scripts/data/contexts/*.pkl
+scripts/data/contexts/*.json
+tests/data/contexts/*.pkl
+data/contexts/*.json
+
+# Knowledge base (can be regenerated)
+data/knowledge_base/raw/
+data/knowledge_base/processed/
+
+# Cache and user data
+data/generated_playlists/
